@@ -1,0 +1,38 @@
+services:
+  postgres_db:
+    image: postgres:15
+    container_name: my_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT}:5432" 
+    volumes:
+      - blog_postgres_data:/var/lib/postgresql/data 
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      POSTGRES_HOST: postgres_db
+      POSTGRES_PORT: 5432 # ВАЖНО: используем внутренний порт контейнера
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      DB_SSLMODE: disable
+      JWT_SECRET: 2d2c4dc151ec979b32027b30f8112b4d8ee16dec68f37a016f54f56d
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8080
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+
+volumes:
+  blog_postgres_data: # Объявление тома
